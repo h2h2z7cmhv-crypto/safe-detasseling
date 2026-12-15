@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Puller · Projeto de Segurança</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0b1512">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="stylesheet" href="css/style.css">
+</head><body><main>
+<header><div><h1>Projeto de Segurança <span>· Puller</span></h1><p class="sub"><a href="index.html">Trocar perfil</a> · tela do operador</p></div><div class="hdr-right"><span id="linkBadge" class="linkbadge off">—</span><span class="tag">PROTÓTIPO · DADOS FICTÍCIOS</span></div></header>
+
+<section id="loginCard" class="login panel"><h2>Entrar · perfil Puller</h2>
+<div class="loginrow"><label>E-mail<input id="lgEmail" type="email" autocomplete="username"></label><label>Senha<input id="lgPass" type="password" autocomplete="current-password"></label><button id="lgBtn">Entrar</button></div>
+<p id="lgMsg" class="error" role="alert"></p><p class="notice">Use somente os usuários de teste.</p></section>
+
+<div id="banner" class="banner unknown" role="status" aria-live="assertive"><strong id="bannerText">—</strong><span id="bannerSub">—</span></div>
+<div id="dirAlert" class="dir-alert" role="alert">—</div>
+
+<div class="layout">
+<section class="panel">
+<div class="map-wrap" id="map"></div>
+<div class="legend"><span><i class="dot"></i>Você · Puller</span><span><i class="crewsw"></i>Turma</span><span><i class="front"></i>Frente confirmada</span><span><i class="projsw"></i>Frente projetada</span><span><i class="zonesw"></i><span id="legendRadius">Exclusão 200 m</span></span></div>
+</section>
+
+<section class="panel">
+<div class="metric"><span>Separação até a frente projetada da turma</span><strong id="distanceText">—</strong><small id="consText">—</small></div>
+<div class="meta">
+<div><span>Turma recebida</span><strong id="crewInfo">—</strong></div>
+<div><span>Informada pelo apontador</span><strong id="crewTime">—</strong></div>
+<div><span>GPS deste aparelho</span><strong id="gpsInfo">—</strong></div>
+<div><span>Conexão · este aparelho</span><strong id="netInfo">—</strong></div>
+<div><span>Apontador · presença</span><strong id="apInfo">—</strong></div>
+<div><span>CF / turma / operador</span><strong id="identity">Não identificado</strong></div>
+</div>
+<button id="ackButton" class="ack">CIENTE DO ALERTA</button>
+<p class="ack-text" id="ackMessage">Nenhum alerta ativo.</p>
+<button id="soundBtn" class="big">Ativar som e manter tela ligada</button><small id="soundState">Som desativado.</small>
+<p class="notice">Protótipo com dados fictícios. Não autoriza trabalho, não libera avanço e não substitui segregação, rádio e procedimentos EHS. O operador não altera a posição da turma. Limites são sugestões não validadas. Pelo navegador, o GPS e o som funcionam só com a tela acesa e o app aberto.</p>
+</section>
+</div>
+
+<details class="bottom"><summary>Posição desta máquina, conexão e histórico <span class="muted" id="eventCount"></span></summary>
+<div class="group"><h3>FONTE DA POSIÇÃO</h3><div class="tools"><button id="realBtn">GPS real do aparelho</button><button id="simBtn">Simulação (teste de mesa)</button></div><small id="gpsMsg" style="display:block;margin-top:4px"></small></div>
+<div class="group" id="simTools"><h3>SIMULAÇÃO</h3><div class="tools"><button id="closerBtn">Aproximar 25 m da turma</button><button id="fartherBtn">Afastar 25 m</button><button id="gpsBtn">Simular perda de GPS</button><button id="accBtn">Degradar precisão (± 25 m)</button></div></div>
+<div class="group"><h3>CONEXÃO</h3><div class="tools"><button id="connBtn">Simular perda de conexão</button><button id="export">Exportar CSV</button><button id="logoutBtn">Sair</button></div></div>
+<p class="notice">A posição da turma e o mapa do pivô vêm apenas do apontador. Histórico local à sessão; não é trilha de auditoria.</p>
+<div class="table-wrap"><table><thead><tr><th>Hora</th><th>Evento</th><th>Bloco</th><th>Seq.</th><th>Distância (m)</th><th>Estado</th></tr></thead><tbody id="historyBody"></tbody></table></div>
+</details>
+<p class="footer">Projeto de Segurança · Safe Detasseling · protótipo · dados fictícios</p>
+</main>
+<script type="module" src="js/puller.js"></script>
+</body></html>

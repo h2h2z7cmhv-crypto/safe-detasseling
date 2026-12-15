@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Apontador · Projeto de Segurança</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0b1512">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="stylesheet" href="css/style.css">
+</head><body><main>
+<header><div><h1>Projeto de Segurança <span>· Apontador</span></h1><p class="sub"><a href="index.html">Trocar perfil</a> · ônibus da turma</p></div><div class="hdr-right"><span id="linkBadge" class="linkbadge off">—</span><span class="tag">PROTÓTIPO · DADOS FICTÍCIOS</span></div></header>
+
+<section id="loginCard" class="login panel"><h2>Entrar · perfil apontador</h2>
+<div class="loginrow"><label>E-mail<input id="lgEmail" type="email" autocomplete="username"></label><label>Senha<input id="lgPass" type="password" autocomplete="current-password"></label><button id="lgBtn">Entrar</button></div>
+<p id="lgMsg" class="error" role="alert"></p><p class="notice">Use somente os usuários de teste.</p></section>
+
+<div class="layout">
+<section class="panel">
+<div class="map-head"><div><h2>Mapa do pivô</h2><small id="pivotInfo">—</small></div><div class="direction" role="group" aria-label="Sentido de avanço da turma"><button id="leftBtn" aria-pressed="false">← Esquerda</button><button id="rightBtn" class="active" aria-pressed="true">Direita →</button></div></div>
+<div class="map-wrap" id="map"></div>
+<div class="legend"><span><i class="dot"></i>Puller (GPS recebido)</span><span><i class="crewsw"></i>Turma</span><span><i class="front"></i>Frente confirmada</span><span><i class="projsw"></i>Frente projetada</span><span><i class="rear"></i>Retaguarda</span><span><i class="zonesw"></i><span id="legendRadius">Exclusão 200 m</span></span><span><i class="ghostsw"></i>Selecionado, não enviado</span></div>
+<div class="slider-card">
+<div class="slider-title"><label for="progress">Bloco da frente mais avançada · informado pelo turmeiro</label><output id="selOut" for="progress">—</output></div>
+<div class="slider-row"><button id="minus" class="step" aria-label="Diminuir um bloco">−</button><input id="progress" type="range" min="1" max="246" step="1" value="67" aria-label="Bloco selecionado"><button id="plus" class="step" aria-label="Aumentar um bloco">+</button></div>
+<div class="scale"><span>Esquerda · 1</span><span id="endScale">246 · Direita</span></div>
+<div class="send-row"><input id="blockInput" type="number" inputmode="numeric" min="1" step="1" aria-label="Digitar número do bloco"><button id="sendBtn" class="send">ENVIAR BLOCO</button></div>
+<p id="inputError" class="input-error" role="alert"></p>
+<p id="pendingNote" class="pending-note"></p>
+<div id="sentBox" class="sentbox">Nenhum bloco enviado.</div>
+</div>
+</section>
+
+<section class="panel">
+<div id="zoneBanner" class="status unknown" role="status">—</div>
+<div class="levels"><span class="level outside" data-l="outside">FORA</span><span class="level warning" data-l="warning">ATENÇÃO</span><span class="level intervention" data-l="intervention">INTERVENÇÃO</span><span class="level critical" data-l="critical">CRÍTICO</span><span class="level unknown" data-l="unknown">INVÁLIDO</span></div>
+<div class="metric"><span>Separação Puller → frente projetada da turma</span><strong id="distanceText">—</strong><small id="consText">—</small></div>
+<div class="meta">
+<div><span>Conexão · este aparelho</span><strong id="apComm">—</strong></div>
+<div><span>Puller · presença</span><strong id="pullerComm">—</strong></div>
+<div><span>Última posição · Puller</span><strong id="lastUpdate">—</strong></div>
+<div><span>Precisão GPS · Puller</span><strong id="accuracy">—</strong></div>
+<div><span>Última confirmação · turma</span><strong id="crewUpdate">—</strong></div>
+<div><span>Recebimento pela Puller</span><strong id="receipt">—</strong></div>
+<div><span>Frente projetada</span><strong id="projInfo">—</strong></div>
+<div><span>CF / turma</span><strong id="identity">Não identificado</strong></div>
+</div>
+<button id="ackButton" class="ack">Confirmar ciência do alerta</button><p class="ack-text" id="ackMessage">Nenhum alerta ativo.</p>
+<p class="notice">Protótipo com dados fictícios. Não autoriza trabalho e não substitui segregação, rádio e procedimentos EHS. Limites e tempos são sugestões não validadas. A separação é medida no eixo de avanço da turma, até a frente projetada (supõe avanço máximo desde a última confirmação), não até cada trabalhador.</p>
+</section>
+</div>
+
+<details class="bottom"><summary>Pivô, parâmetros, testes e histórico <span class="muted" id="eventCount"></span></summary>
+<div class="group"><h3>MAPA DO PIVÔ</h3>
+<div class="tools"><button id="simBtn" class="active">Pivô simulado</button><button id="realBtn">Mapa real (arquivo)</button></div>
+<div id="simBox" class="tools" style="margin-top:6px"><button id="hereBtn">Centralizar o pivô na minha localização</button><small id="centerInfo" style="align-self:center">—</small></div>
+<div id="realBox" style="display:none;margin-top:6px"><input id="fileInput" type="file" accept=".kml,.geojson,.json,.zip"><small id="fileInfo" style="display:block;margin-top:4px">KML, GeoJSON ou Shapefile (.zip), em WGS84.</small></div>
+</div>
+<div class="group"><h3>PARÂMETROS (sugestões a confirmar)</h3>
+<div class="form">
+<label>CF<input id="cf" placeholder="Fictício"></label>
+<label>Cooperado<input id="cooperado" placeholder="Fictício"></label>
+<label>Turma<input id="turma" placeholder="Fictício"></label>
+<label>Máquina / operador<input id="operador" placeholder="Fictício"></label>
+<label>Área do pivô simulado (ha)<input id="area" type="number" min="1" max="1000" step=".1"></label>
+<label>Direção das linhas (° do norte)<input id="az" type="number" min="0" max="179.9" step=".1"></label>
+<label>Largura do bloco (m)<input id="width" type="number" min=".1" max="100" step=".01"></label>
+<label>Blocos ocupados<input id="crewBlocks" type="number" min="1" max="200" step="1"></label>
+<label>Preventivo (m)<input id="warning" type="number" min="3" max="5000"></label>
+<label>Intervenção (m)<input id="intervention" type="number" min="2" max="5000"></label>
+<label>Crítico (m)<input id="critical" type="number" min="1" max="5000"></label>
+<label>Margem técnica (m)<input id="margin" type="number" min="0" max="1000" step=".1"></label>
+<label>Alcance da máquina (m)<input id="reach" type="number" min="0" max="100" step=".1"></label>
+<label>Avanço máx. turma (m/h)<input id="crewRate" type="number" min="0" max="2000"></label>
+<label>Precisão máx. GPS (± m)<input id="maxAcc" type="number" min="1" max="100" step=".1"></label>
+<label>Validade GPS (s)<input id="gpsValidity" type="number" min="1" max="600"></label>
+<label>Validade turma (min)<input id="crewValidity" type="number" min=".1" max="240" step=".1"></label>
+<label>Prazo confirmação (s)<input id="ackTimeout" type="number" min="1" max="120"></label>
+<button id="apply">Publicar configuração</button>
+</div>
+<p id="formError" class="error" role="alert"></p>
+<p class="notice">A configuração (inclusive o mapa) é publicada para a Puller com número de versão. Ao mudar a versão, o bloco anterior deixa de valer e precisa ser reenviado. Blocos numerados da esquerda para a direita no mapa.</p>
+</div>
+<div class="group"><h3>CONEXÃO E HISTÓRICO</h3><div class="tools"><button id="connBtn">Simular perda de conexão</button><button id="export">Exportar CSV</button><button id="logoutBtn">Sair</button></div></div>
+<div class="table-wrap"><table><thead><tr><th>Hora</th><th>Seq.</th><th>Evento</th><th>Bloco</th><th>Distância (m)</th><th>Estado</th></tr></thead><tbody id="historyBody"></tbody></table></div>
+</details>
+<p class="footer">Projeto de Segurança · Safe Detasseling · protótipo · dados fictícios</p>
+</main>
+<script type="module" src="js/apontador.js"></script>
+</body></html>
