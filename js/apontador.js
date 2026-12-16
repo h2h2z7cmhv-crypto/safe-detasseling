@@ -3,18 +3,22 @@ import { SESSION_ID, DEFAULTS, DEFAULT_CENTER } from './config.js';
 import { SafeLink } from './link.js';
 import * as G from './geo.js';
 import { parseMapFile } from './mapfile.js';
-import { $, fmt, clockS, agoS, dirTxt, show, presenceOnline, startHeartbeat, registerSW, exportCSV, createMap, initTheme } from './ui.js';
+import { $, fmt, clockS, agoS, dirTxt, show, presenceOnline, startHeartbeat, registerSW, exportCSV, createMap, initTheme, createAlerter, RANK, flash } from './ui.js';
 initTheme($('themeBtn'));
 
-const FIELDS = ['area', 'az', 'width', 'crewBlocks', 'warning', 'intervention', 'critical', 'margin', 'reach', 'crewRate', 'maxAcc', 'gpsValidity', 'crewValidity', 'ackTimeout'];
+const FIELDS = ['area', 'az', 'b1', 'width', 'crewBlocks', 'machineBlocks', 'warning', 'intervention', 'critical', 'margin', 'updateMin', 'crewRate', 'maxAcc', 'gpsValidity', 'crewValidity', 'ackTimeout'];
 const IDF = ['cf', 'cooperado', 'turma', 'operador'];
-const st = { cfg: null, cfgInit: false, formVersion: null, selBlock: 67, selDir: 'right', sent: null, ack: null, machine: null, presence: null, pending: null, seqLocal: 0, ackAlert: false, lastKey: null, events: [], authOk: false, center: { ...DEFAULT_CENTER }, kind: 'simulado', ring: null };
+const st = { inside: null, rank: 0, remindSeq: null, cfg: null, cfgInit: false, formVersion: null, selBlock: 67, selDir: 'right', sent: null, ack: null, machine: null, presence: null, pending: null, seqLocal: 0, ackAlert: false, lastKey: null, events: [], authOk: false, center: { ...DEFAULT_CENTER }, kind: 'simulado', ring: null };
 const C = () => st.cfg || DEFAULTS;
-const defaultField = () => G.circleField(DEFAULT_CENTER, DEFAULTS.area, DEFAULTS.az);
+const defaultField = () => G.circleField(DEFAULT_CENTER, DEFAULTS.area, G.effAz(DEFAULTS));
 const F = () => (st.cfg && st.cfg.field) || defaultField();
 const N = () => G.blockCount(F(), C().width);
 const now = () => SafeLink.now();
 const map = createMap($('map'), { label: 'PULLER' });
+const AL = createAlerter();
+const COMPASS = ['norte', 'nordeste', 'leste', 'sudeste', 'sul', 'sudoeste', 'oeste', 'noroeste'];
+const compass = b => COMPASS[Math.round(((b % 360) + 360) % 360 / 45) % 8];
+function sideLabels() { const az = Number($('az').value) || 0; $('b1').options[0].text = 'Lado ' + compass(G.sideBearing(az, 0)); $('b1').options[1].text = 'Lado ' + compass(G.sideBearing(az, 1)); }
 
 const TEXT = {
   outside: 'FORA DO LIMITE PREVENTIVO', warning: 'ATENÇÃO · APROXIMAÇÃO', intervention: 'INTERVENÇÃO · PULLER DEVE PARAR O AVANÇO', zone: 'CRÍTICO · ZONA DE EXCLUSÃO', onCrew: 'CRÍTICO · PULLER NA FAIXA DA TURMA', rear: 'CRÍTICO · PULLER NA RETAGUARDA',
@@ -44,7 +48,7 @@ function evaluate() {
   else if ((now() - s.t) / 60000 > c.crewValidity) k = 'crewStale';
   else if (!acked() && (now() - s.t) / 1000 > c.ackTimeout) k = 'noAck';
   if (k) { out.key = k; out.text = TEXT[k]; return out; }
-  const g = G.classify(st.machine.x, out.crew, { gpsAcc: st.machine.acc, margin: c.margin, reach: c.reach, critical: c.critical, intervention: c.intervention, warning: c.warning });
+  const g = G.classify(st.machine.x, out.crew, { gpsAcc: st.machine.acc, margin: c.margin, reach: G.reachOf(c), critical: c.critical, intervention: c.intervention, warning: c.warning });
   out.valid = true; out.geo = g; out.level = g.level; out.key = g.reason; out.text = TEXT[g.reason]; return out;
 }
 
@@ -64,7 +68,9 @@ function sendBlock() {
   if (!Number.isInteger(b) || b < 1 || b > n) { $('inputError').textContent = 'Bloco deve ser inteiro entre 1 e ' + n + '.'; return; }
   if (!SafeLink.connected) { st.pending = { block: b, dir: st.selDir }; log('SEM CONEXÃO: bloco ' + b + ' NÃO enviado'); render(); return; }
   const re = sameAsSent(), seq = Math.max(st.seqLocal, st.sent ? st.sent.seq : 0) + 1; st.seqLocal = seq; st.pending = null;
-  log((re ? 'Bloco reconfirmado: ' : 'Bloco informado: ') + b + ' · ' + (st.selDir === 'right' ? 'Direita' : 'Esquerda') + ' · seq. ' + seq);
+  const prev = st.sent && st.sent.cfgVersion === st.cfg.version ? st.sent : null;
+  const adv = prev ? ' · ' + (b - prev.block >= 0 ? '+' : '') + (b - prev.block) + ' blocos em ' + fmt((now() - prev.t) / 60000, 1) + ' min' : '';
+  log((re ? 'Bloco reconfirmado: ' : 'Bloco informado: ') + b + ' · ' + (st.selDir === 'right' ? 'Direita' : 'Esquerda') + ' · seq. ' + seq + adv);
   SafeLink.write('crew', { seq, block: b, dir: st.selDir, t: now(), cfgVersion: st.cfg.version })
     .then(() => { log('Gravado no servidor · seq. ' + seq); render(); })
     .catch(e => { log('ENVIO REJEITADO · seq. ' + seq + ': ' + e.message); render(); });
@@ -83,18 +89,35 @@ function receipt() {
 function syncForm(force) {
   if (!force && (!st.cfg || st.formVersion === st.cfg.version)) return;
   const c = C(); st.formVersion = st.cfg ? st.cfg.version : null;
-  for (const f of FIELDS.concat(IDF)) $(f).value = c[f] ?? '';
+  for (const f of FIELDS.concat(IDF)) $(f).value = c[f] ?? DEFAULTS[f] ?? '';
+  sideLabels();
   if (c.field && c.field.kind === 'simulado') st.center = { ...c.field.origin };
 }
 
 function render() {
   const ev = evaluate(), c = C(), n = N(), m = st.machine, s = st.sent, fresh = machineFresh(), f = F();
-  if (ev.key !== st.lastKey) { st.lastKey = ev.key; st.ackAlert = false; log(ev.text, ev); $('ackMessage').textContent = ev.level === 'outside' ? 'Nenhum alerta ativo.' : 'Alerta ainda não confirmado.'; }
+  if (ev.key !== st.lastKey) {
+    const r = RANK[ev.level];
+    if (st.lastKey !== null && r > st.rank && ev.valid) { flash($('flash'), ev.level, ev.text); AL.pattern(ev.level); AL.say('Puller a ' + fmt(Math.max(0, ev.geo.d), 0) + ' metros da turma. Avise o turmeiro.'); }
+    st.rank = r; st.lastKey = ev.key; st.ackAlert = false; log(ev.text, ev); $('ackMessage').textContent = ev.level === 'outside' ? 'Nenhum alerta ativo.' : 'Alerta ainda não confirmado.'; }
+  // Puller entrando no pivô: avisar a turma (quase-acidente mais citado).
+  let apMsg = '';
+  if (fresh) { const vr = G.vRange(f, m.x), inside = m.x >= 0 && m.x <= f.D && !!vr && m.y >= vr[0] && m.y <= vr[1];
+    if (st.inside === false && inside) { st.enteredAt = Date.now(); log('Puller ENTROU no pivô'); flash($('flash'), 'warning', 'PULLER ENTROU NO PIVÔ · AVISE A TURMA'); AL.pattern('warning'); AL.say('A Puller entrou no pivô. Avise a turma pelo rádio.'); }
+    else if (st.inside === true && !inside) log('Puller saiu do pivô');
+    st.inside = inside; }
+  if (st.enteredAt && Date.now() - st.enteredAt < 120000) apMsg = '⚠ PULLER ENTROU NO PIVÔ às ' + new Date(st.enteredAt).toLocaleTimeString('pt-BR') + ' · avise a turma pelo rádio';
+  // Lembrete por tempo para reconfirmar a frente com o turmeiro.
+  if (!apMsg && s && st.cfg && s.cfgVersion === c.version && c.updateMin && (now() - s.t) / 60000 >= c.updateMin) {
+    apMsg = '⏱ Pedir ao turmeiro o bloco atual · último envio ' + agoS(s.t);
+    if (st.remindSeq !== s.seq) { st.remindSeq = s.seq; log('Lembrete: reconfirmar o bloco com o turmeiro'); AL.pattern('info'); AL.say('Confirme o bloco da turma com o turmeiro.'); }
+  }
+  $('apAlert').style.display = apMsg ? 'block' : 'none'; $('apAlert').textContent = apMsg;
   $('zoneBanner').className = 'status ' + (ev.level === 'outside' ? '' : ev.level); $('zoneBanner').textContent = ev.text;
   document.querySelectorAll('.level').forEach(el => el.classList.toggle('active', el.dataset.l === ev.level));
   if (ev.valid) {
     const g = ev.geo; $('distanceText').textContent = fmt(g.d, 0) + ' m';
-    $('consText').textContent = g.d <= 0 ? 'Puller na faixa da turma ou atrás dela.' : 'Conservadora (GPS ± ' + fmt(m.acc, 1) + ' m, margem ' + fmt(c.margin, 1) + ' m, alcance ' + fmt(c.reach, 1) + ' m): ' + fmt(g.dc, 0) + ' m';
+    $('consText').textContent = g.d <= 0 ? 'Puller na faixa da turma ou atrás dela.' : 'Conservadora (GPS ± ' + fmt(m.acc, 1) + ' m, margem ' + fmt(c.margin, 1) + ' m, meia largura da Puller ' + fmt(G.reachOf(c), 1) + ' m): ' + fmt(g.dc, 0) + ' m';
   } else { $('distanceText').textContent = '—'; $('consText').textContent = 'Sem cálculo válido.'; }
   const on = SafeLink.connected && st.authOk;
   $('apComm').textContent = on ? '● Conectado' : '● Sem conexão'; $('apComm').className = on ? 'ok' : 'bad';
@@ -179,26 +202,33 @@ $('fileInput').addEventListener('change', async () => {
   $('fileInfo').textContent = 'Lendo ' + file.name + '…';
   try {
     st.ring = await parseMapFile(file);
-    const f = G.polygonField(st.ring, Number($('az').value) || 0);
+    const f = G.polygonField(st.ring, G.effAz({ az: Number($('az').value) || 0, b1: Number($('b1').value) }));
     $('fileInfo').textContent = file.name + ' · ' + fmt(f.areaHa, 1) + ' ha · ' + st.ring.length + ' pontos. Confira a direção das linhas e publique.';
   } catch (e) { st.ring = null; $('fileInfo').textContent = 'Não foi possível ler o arquivo: ' + e.message; }
 });
 
 $('apply').addEventListener('click', () => {
   const p = {}; for (const f of FIELDS) p[f] = Number($(f).value);
-  const ok = Object.values(p).every(Number.isFinite) && p.area >= 1 && p.area <= 1000 && p.az >= 0 && p.az < 180 && p.width >= .1 && p.width <= 100 && Number.isInteger(p.crewBlocks) && p.crewBlocks >= 1 && p.crewBlocks <= 200 && p.critical >= 1 && p.intervention > p.critical && p.warning > p.intervention && p.warning <= 5000 && p.margin >= 0 && p.reach >= 0 && p.crewRate >= 0 && p.maxAcc >= 1 && p.gpsValidity >= 1 && p.crewValidity >= .1 && p.ackTimeout >= 1;
-  if (!ok) { $('formError').textContent = 'Revise os parâmetros. Deve valer: preventivo > intervenção > crítico; direção entre 0 e 180°; blocos ocupados inteiro.'; return; }
+  const ok = Object.values(p).every(Number.isFinite) && p.area >= 1 && p.area <= 1000 && p.az >= 0 && p.az < 180 && p.width >= .1 && p.width <= 100 && Number.isInteger(p.crewBlocks) && p.crewBlocks >= 1 && p.crewBlocks <= 200 && p.critical >= 1 && p.intervention > p.critical && p.warning > p.intervention && p.warning <= 5000 && p.margin >= 0 && (p.b1 === 0 || p.b1 === 1) && Number.isInteger(p.machineBlocks) && p.machineBlocks >= 1 && p.machineBlocks <= 20 && p.updateMin >= 1 && p.updateMin < p.crewValidity && p.crewRate >= 0 && p.maxAcc >= 1 && p.gpsValidity >= 1 && p.crewValidity >= .1 && p.ackTimeout >= 1;
+  if (!ok) { $('formError').textContent = 'Revise os parâmetros. Deve valer: preventivo > intervenção > crítico; direção entre 0 e 180°; blocos inteiros; lembrete menor que a validade da turma.'; return; }
   let field;
-  if (st.kind === 'real') { if (!st.ring) { $('formError').textContent = 'Escolha o arquivo do mapa real antes de publicar.'; return; } field = G.polygonField(st.ring, p.az); }
-  else field = G.circleField(st.center, p.area, p.az);
+  if (st.kind === 'real') { if (!st.ring) { $('formError').textContent = 'Escolha o arquivo do mapa real antes de publicar.'; return; } field = G.polygonField(st.ring, G.effAz(p)); }
+  else field = G.circleField(st.center, p.area, G.effAz(p));
   if (p.width >= field.D) { $('formError').textContent = 'Largura do bloco maior que o pivô.'; return; }
   if (!SafeLink.connected) { $('formError').textContent = 'Sem conexão: configuração NÃO publicada.'; return; }
   $('formError').textContent = '';
   const next = { ...p, field, version: (st.cfg ? st.cfg.version : 0) + 1 }; for (const f of IDF) next[f] = $(f).value.trim();
   SafeLink.write('config', next).then(() => { log('Configuração v' + next.version + ' publicada (' + (field.kind === 'real' ? 'mapa real' : 'pivô simulado') + ') · reenviar bloco'); render(); }).catch(e => { $('formError').textContent = 'Configuração rejeitada: ' + e.message; });
 });
+$('az').addEventListener('input', sideLabels);
+document.querySelectorAll('.presets button').forEach(b => b.addEventListener('click', () => { const v = Number(b.dataset.p); $('critical').value = v; $('intervention').value = v + 50; $('warning').value = v + 100; $('formError').textContent = 'Escala ' + v + ' / ' + (v + 50) + ' / ' + (v + 100) + ' m. Toque em "Publicar configuração".'; }));
+$('soundBtn').addEventListener('click', async () => {
+  if (AL.on) { await AL.disable(); $('soundBtn').textContent = 'Ativar som, voz e tela ligada'; $('soundState').textContent = 'Som e voz desativados.'; return; }
+  try { const wl = await AL.enable(); $('soundBtn').textContent = 'Desativar som e voz'; $('soundState').textContent = 'Som e voz ativos · ' + wl + '.'; log('Som e voz ativados · ' + wl); } catch (e) { $('soundState').textContent = 'Não foi possível ativar o som: ' + e.message; }
+});
+$('flash').addEventListener('click', () => $('flash').classList.remove('show'));
 $('export').addEventListener('click', () => exportCSV('safe-zone-apontador-eventos.csv',
-  ['Data/hora', 'Seq.', 'Evento', 'Bloco enviado', 'Sentido', 'Distância nominal (m)', 'Distância conservadora (m)', 'Estado', 'Puller x (m)', 'GPS ± (m)', 'Config. versão', 'CF', 'Cooperado', 'Turma', 'Máquina/operador', 'Bloco (m)', 'Blocos ocupados', 'Crítico (m)', 'Intervenção (m)', 'Preventivo (m)', 'Avanço máx. turma (m/h)'],
+  ['Data/hora', 'Seq.', 'Evento', 'Bloco enviado', 'Sentido', 'Distância nominal (m)', 'Distância conservadora (m)', 'Estado', 'Puller x (m)', 'GPS ± (m)', 'Config. versão', 'CF', 'Cooperado', 'Turma', 'Máquina/operador', 'Bloco (m)', 'Blocos ocupados', 'Crítico (m)', 'Intervenção (m)', 'Preventivo (m)', 'Projeção turma (m/h)'],
   ['time', 'seq', 'event', 'block', 'dir', 'd', 'dc', 'state', 'mx', 'acc', 'cfgv', 'cf', 'cooperado', 'turma', 'operador', 'width', 'crewBlocks', 'critical', 'intervention', 'warning', 'crewRate'], st.events));
 
 // ----- ligação -----

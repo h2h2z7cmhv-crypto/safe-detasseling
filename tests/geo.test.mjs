@@ -67,3 +67,18 @@ test('pivô real a partir de polígono: dimensões coerentes', () => {
   const r = G.vRange(f, f.D / 2);
   assert.ok(r && Math.abs((r[1] - r[0]) - 1112) < 5);
 });
+
+test('bloco 1 no lado oposto: girar 180° leva o bloco 1 para o outro lado do pivô', () => {
+  const c = { lat: -18.17, lon: -47.95 };
+  const oeste = G.circleField(c, 50, G.effAz({ az: 0, b1: 0 })), leste = G.circleField(c, 50, G.effAz({ az: 0, b1: 1 }));
+  const pOeste = { lat: c.lat, lon: c.lon - 0.003 };            // ponto ~317 m a oeste do centro
+  const xa = G.gpsToField(pOeste.lat, pOeste.lon, oeste).x, xb = G.gpsToField(pOeste.lat, pOeste.lon, leste).x;
+  assert.ok(xa < oeste.D / 2, 'com b1=0 o oeste fica perto do bloco 1');
+  assert.ok(xb > leste.D / 2, 'com b1=1 o oeste fica longe do bloco 1');
+  assert.equal(G.sideBearing(0, 0), 270); assert.equal(G.sideBearing(0, 1), 90);
+});
+
+test('largura da Puller: 3 blocos de 3,27 m descontam 4,9 m da distância', () => {
+  assert.ok(Math.abs(G.reachOf({ machineBlocks: 3, width: 3.27 }) - 4.905) < 1e-9);
+  assert.equal(G.reachOf({ reach: 5, width: 3.27 }), 5); // configuração antiga continua valendo
+});

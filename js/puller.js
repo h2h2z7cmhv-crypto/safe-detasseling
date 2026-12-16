@@ -2,24 +2,23 @@
 import { SESSION_ID, DEFAULTS, DEFAULT_CENTER } from './config.js';
 import { SafeLink } from './link.js';
 import * as G from './geo.js';
-import { $, fmt, clockS, agoS, dirTxt, presenceOnline, startHeartbeat, registerSW, exportCSV, createMap, initTheme } from './ui.js';
+import { $, fmt, clockS, agoS, dirTxt, presenceOnline, startHeartbeat, registerSW, exportCSV, createMap, initTheme, createAlerter, RANK, flash } from './ui.js';
 initTheme($('themeBtn'));
 
-const st = { cfg: null, crew: null, ackedSeq: null, dirChangedMs: 0, apPresence: null, src: 'real', gps: true, poor: false, machine: { x: null, y: 0, vy: 2, t: 0, acc: 5 }, fix: null, watch: null, gpsErr: '', ackAlert: false, lastKey: null, events: [], authOk: false, sound: false, audio: null, beepT: 0, wake: null };
+const st = { inside: null, lastPub: 0, rank: 0, cfg: null, crew: null, ackedSeq: null, dirChangedMs: 0, apPresence: null, src: 'real', gps: true, poor: false, machine: { x: null, y: 0, vy: 2, t: 0, acc: 5 }, fix: null, watch: null, gpsErr: '', ackAlert: false, lastKey: null, events: [], authOk: false, sound: false, audio: null, beepT: 0, wake: null };
 const C = () => st.cfg || DEFAULTS;
 const F = () => (st.cfg && st.cfg.field) || G.circleField(DEFAULT_CENTER, DEFAULTS.area, DEFAULTS.az);
 const now = () => SafeLink.now();
 const map = createMap($('map'), { label: 'VOCÊ · PULLER' });
+const AL = createAlerter();
 
 const TEXT = {
-  outside: 'FORA DO LIMITE PREVENTIVO', warning: 'ATENÇÃO · TURMA PRÓXIMA', intervention: 'INTERVENÇÃO · PARAR O AVANÇO EM DIREÇÃO À TURMA', zone: 'CRÍTICO · ZONA DE EXCLUSÃO', onCrew: 'CRÍTICO · MÁQUINA NA FAIXA DA TURMA', rear: 'CRÍTICO · MÁQUINA NA RETAGUARDA DA TURMA',
+  outside: 'FORA DO LIMITE PREVENTIVO', warning: 'ATENÇÃO · TURMA PRÓXIMA', intervention: 'INTERVENÇÃO · TURMA MUITO PRÓXIMA', zone: 'CRÍTICO · ZONA DE EXCLUSÃO', onCrew: 'CRÍTICO · MÁQUINA NA FAIXA DA TURMA', rear: 'CRÍTICO · MÁQUINA NA RETAGUARDA DA TURMA',
   noAuth: 'NÃO CONECTADO · FAZER LOGIN', netOff: 'SEM CONEXÃO · TURMA NÃO ATUALIZADA', noCfg: 'AGUARDANDO CONFIGURAÇÃO DO CAMPO', gpsOff: 'GPS DESTE APARELHO INDISPONÍVEL', gpsPoor: 'PRECISÃO DO GPS INSUFICIENTE',
   noCrew: 'SEM POSIÇÃO DA TURMA', cfgChanged: 'CONFIGURAÇÃO ALTERADA · AGUARDANDO NOVA POSIÇÃO DA TURMA', crewStale: 'POSIÇÃO DA TURMA VENCIDA'
 };
-const SUB = {
-  outside: 'Não é liberação. Manter os procedimentos de segurança vigentes.', warning: 'Reduzir e chamar o turmeiro no rádio.', intervention: 'Não avançar em direção à turma. Confirmar posição pelo rádio.',
-  critical: 'Parar a máquina e seguir o procedimento de segurança.', unknown: 'Informação não confiável. Não avançar em direção à turma; confirmar pelo rádio.'
-};
+const UNKNOWN_SUB = 'Sem dados confiáveis: tratar como CRÍTICO. Não avançar em direção à turma; confirmar pelo rádio.';
+const VOICE = { warning: 'Atenção. Turma a {d} metros.', intervention: 'Intervenção. Turma a {d} metros.', critical: 'Crítico. Zona de exclusão.', unknown: 'Sem dados da turma. Tratar como crítico.' };
 
 function gpsFresh() { const m = st.machine; return st.gps && m.x !== null && m.t > 0 && (now() - m.t) / 1000 <= C().gpsValidity; }
 function crewNow() {
@@ -39,7 +38,7 @@ function evaluate() {
   else if (!out.crew) k = 'cfgChanged';
   else if ((now() - cr.t) / 60000 > c.crewValidity) k = 'crewStale';
   if (k) { out.key = k; out.text = TEXT[k]; return out; }
-  const g = G.classify(st.machine.x, out.crew, { gpsAcc: st.machine.acc, margin: c.margin, reach: c.reach, critical: c.critical, intervention: c.intervention, warning: c.warning });
+  const g = G.classify(st.machine.x, out.crew, { gpsAcc: st.machine.acc, margin: c.margin, reach: G.reachOf(c), critical: c.critical, intervention: c.intervention, warning: c.warning });
   out.valid = true; out.geo = g; out.level = g.level; out.key = g.reason; out.text = TEXT[g.reason]; return out;
 }
 
@@ -71,14 +70,14 @@ function sendAck() {
 // ----- posição desta máquina -----
 function publishMachine() {
   const m = st.machine; if (!gpsFresh() || !SafeLink.connected || !st.authOk) return;
-  SafeLink.write('machine', { x: m.x, y: m.y, acc: m.acc, t: m.t, src: st.src }).catch(() => {});
+  st.lastPub = Date.now(); SafeLink.write('machine', { x: m.x, y: m.y, acc: m.acc, t: m.t, src: st.src }).catch(() => {});
 }
 function applyFix() {
   const p = st.fix; if (!p || st.src !== 'real') return;
   const q = G.gpsToField(p.coords.latitude, p.coords.longitude, F()), m = st.machine;
   m.x = q.x; m.y = q.y; m.acc = p.coords.accuracy; m.t = p.timestamp || Date.now();
 }
-function onFix(p) { st.fix = p; st.gpsErr = ''; applyFix(); render(); }
+function onFix(p) { st.fix = p; st.gpsErr = ''; applyFix(); if (Date.now() - st.lastPub > 900) publishMachine(); render(); }
 function onFixErr(e) { st.gpsErr = e.code === 1 ? 'Permissão de localização negada. Ative em Ajustes > Privacidade > Serviços de Localização > Safari.' : 'GPS: ' + e.message; render(); }
 const GEO_OPTS = { enableHighAccuracy: true, maximumAge: 0, timeout: 20000 };
 function startGPS() {
@@ -108,19 +107,27 @@ function moveMachine(toward) {
 
 function render() {
   const ev = evaluate(), m = st.machine, cr = st.crew, c = C(), fresh = gpsFresh(), f = F();
-  if (ev.key !== st.lastKey) { st.lastKey = ev.key; st.ackAlert = false; log(ev.text, ev); $('ackMessage').textContent = ev.level === 'outside' ? 'Nenhum alerta ativo.' : 'Alerta ainda não confirmado.'; }
-  $('banner').className = 'banner ' + (ev.level === 'outside' ? '' : ev.level); $('bannerText').textContent = ev.text; $('bannerSub').textContent = SUB[ev.level];
+  if (ev.key !== st.lastKey) {
+    const r = RANK[ev.level], d = ev.valid ? fmt(Math.max(0, ev.geo.d), 0) : '';
+    if (st.lastKey !== null && r > st.rank) { flash($('flash'), ev.level, ev.text); AL.say(VOICE[ev.level].replace('{d}', d)); }
+    st.rank = r; st.lastKey = ev.key; st.ackAlert = false; log(ev.text, ev); $('ackMessage').textContent = ev.level === 'outside' ? 'Nenhum alerta ativo.' : 'Alerta ainda não confirmado.'; }
+  $('banner').className = 'banner ' + (ev.level === 'outside' ? '' : ev.level); $('bannerText').textContent = ev.text; $('bannerSub').textContent = ev.level === 'unknown' ? UNKNOWN_SUB : ev.level === 'outside' ? 'Não é liberação. Manter os procedimentos de segurança vigentes.' : 'Turma a ' + fmt(Math.max(0, ev.geo.d), 0) + ' m · conservadora ' + fmt(Math.max(0, ev.geo.dc), 0) + ' m';
   const apOff = st.authOk && SafeLink.connected && st.apPresence && !presenceOnline(st.apPresence);
   const dc = st.dirChangedMs && (Date.now() - st.dirChangedMs) < 60000 && cr, da = $('dirAlert');
   da.style.display = apOff || dc ? 'block' : 'none';
   da.textContent = apOff ? '⚠ APONTADOR DESCONECTADO desde ' + clockS(st.apPresence.at) + ' · a turma não está sendo atualizada' : dc ? '⚠ SENTIDO DA TURMA ALTERADO às ' + new Date(st.dirChangedMs).toLocaleTimeString('pt-BR') + ' · agora ' + dirTxt(cr.dir) : '';
   if (ev.valid) {
     const g = ev.geo; $('distanceText').textContent = fmt(g.d, 0) + ' m';
-    $('consText').textContent = g.d <= 0 ? 'Máquina na faixa da turma ou atrás dela.' : 'Conservadora (GPS ± ' + fmt(m.acc, 1) + ' m, alcance ' + fmt(c.reach, 1) + ' m): ' + fmt(g.dc, 0) + ' m · frente projetada +' + fmt(ev.crew.adv, 1) + ' m';
+    $('consText').textContent = g.d <= 0 ? 'Máquina na faixa da turma ou atrás dela.' : 'Conservadora (GPS ± ' + fmt(m.acc, 1) + ' m, meia largura da Puller ' + fmt(G.reachOf(c), 1) + ' m): ' + fmt(g.dc, 0) + ' m' + (ev.crew.adv > .05 ? ' · frente projetada +' + fmt(ev.crew.adv, 1) + ' m' : '');
   } else { $('distanceText').textContent = '—'; $('consText').textContent = 'Sem cálculo válido.'; }
   $('crewInfo').textContent = cr ? 'Bloco ' + cr.block + ' · ' + dirTxt(cr.dir) + ' · seq. ' + cr.seq : '—';
   $('crewTime').textContent = cr ? clockS(cr.t) + ' · ' + agoS(cr.t) : '—'; $('crewTime').className = ev.key === 'crewStale' ? 'bad' : '';
   const outF = fresh && (m.x < 0 || m.x > f.D);
+  // Entrada no pivô: principal causa de quase-acidente (turma pega desprevenida).
+  if (fresh) { const vr = G.vRange(f, m.x), inside = !outF && !!vr && m.y >= vr[0] && m.y <= vr[1];
+    if (st.inside === false && inside) { log('Puller ENTROU no pivô'); flash($('flash'), 'warning', 'ENTRANDO NO PIVÔ · AVISE A TURMA PELO RÁDIO'); AL.pattern('warning'); AL.say('Entrando no pivô. Avise a turma pelo rádio.'); }
+    else if (st.inside === true && !inside) log('Puller saiu do pivô');
+    st.inside = inside; }
   $('gpsInfo').textContent = fresh ? '± ' + fmt(m.acc, 1) + ' m · ' + agoS(m.t) + (st.src === 'sim' ? ' · simulado' : '') + (outF ? ' · fora do pivô' : '') : 'Indisponível';
   $('gpsInfo').className = !fresh || m.acc > c.maxAcc ? 'bad' : 'ok';
   const on = SafeLink.connected && st.authOk;
@@ -153,28 +160,28 @@ function onAuth(state, msg) {
 }
 
 // ----- som e tela ligada (Web Audio + Wake Lock; exigem toque do usuário) -----
-function beep(freq, dur) { try { if (!st.audio) return; const o = st.audio.createOscillator(), g = st.audio.createGain(); o.frequency.value = freq; g.gain.value = .25; o.connect(g); g.connect(st.audio.destination); o.start(); o.stop(st.audio.currentTime + dur); } catch (e) {} }
-async function requestWake() { try { if (navigator.wakeLock) { st.wake = await navigator.wakeLock.request('screen'); return 'tela ligada solicitada'; } return 'tela ligada não suportada neste navegador'; } catch (e) { return 'tela ligada recusada pelo navegador'; } }
-document.addEventListener('visibilitychange', async () => { if (document.visibilityState === 'visible' && st.sound && !st.wake) await requestWake(); if (document.visibilityState === 'visible' && st.src === 'real') { stopGPS(); startGPS(); } });
+// Ao voltar para o app, religa o GPS (o iPhone pausa a localização em segundo plano).
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && st.src === 'real') { stopGPS(); startGPS(); } });
 
 let tickN = 0;
 function tick() {
   simTick(); tickN++;
   if (st.src === 'real' && st.watch !== null && (!st.fix || Date.now() - (st.fix.timestamp || 0) > 4000)) navigator.geolocation.getCurrentPosition(onFix, () => {}, GEO_OPTS);
-  if (tickN % 2 === 0) publishMachine();
-  const ev = render(); if (!st.sound) return; st.beepT++;
-  if (ev.level === 'critical') beep(1100, .25);
-  else if (ev.level === 'intervention' && st.beepT % 2 === 0) beep(950, .3);
-  else if ((ev.level === 'warning' || ev.level === 'unknown') && st.beepT % 3 === 0) beep(ev.level === 'warning' ? 850 : 600, .3);
+  if (Date.now() - st.lastPub > 900) publishMachine();
+  const ev = render(); if (!AL.on) return; st.beepT++;
+  // Crítico real toca sempre; os demais param depois de "Ciente" (voltam se o nível mudar).
+  if (ev.level === 'critical') AL.pattern('critical');
+  else if (st.ackAlert) return;
+  else if (ev.level === 'unknown' && st.beepT % 2 === 0) AL.pattern('critical');
+  else if (ev.level === 'intervention' && st.beepT % 2 === 0) AL.pattern('intervention');
+  else if (ev.level === 'warning' && st.beepT % 5 === 0) AL.pattern('warning');
 }
 $('soundBtn').addEventListener('click', async () => {
-  if (st.sound) { st.sound = false; $('soundBtn').textContent = 'Ativar som e manter tela ligada'; $('soundState').textContent = 'Som desativado.'; log('Som desativado'); try { if (st.wake) { await st.wake.release(); st.wake = null; } } catch (e) {} return; }
-  const AC = window.AudioContext || window.webkitAudioContext;
-  if (!AC) { $('soundState').textContent = 'Som não suportado neste navegador.'; return; }
-  try { st.audio = st.audio || new AC(); await st.audio.resume(); st.sound = true; beep(700, .15); } catch (e) { $('soundState').textContent = 'Não foi possível ativar o som.'; return; }
-  const wl = await requestWake();
-  $('soundBtn').textContent = 'Desativar som'; $('soundState').textContent = 'Som ativo · ' + wl + '. Mantenha o app aberto e a tela acesa.'; log('Som ativado · ' + wl);
+  if (AL.on) { await AL.disable(); $('soundBtn').textContent = 'Ativar som, voz e tela ligada'; $('soundState').textContent = 'Som e voz desativados.'; log('Som desativado'); return; }
+  try { const wl = await AL.enable(); $('soundBtn').textContent = 'Desativar som e voz'; $('soundState').textContent = 'Som e voz ativos · ' + wl + '. Mantenha o app aberto e a tela acesa.'; log('Som e voz ativados · ' + wl); }
+  catch (e) { $('soundState').textContent = 'Não foi possível ativar o som: ' + e.message; }
 });
+$('flash').addEventListener('click', () => $('flash').classList.remove('show'));
 
 $('ackButton').addEventListener('click', () => { const ev = evaluate(); if (ev.level !== 'outside' && !st.ackAlert) { st.ackAlert = true; log('Ciência do operador: ' + ev.text, ev); $('ackMessage').textContent = 'Ciência registrada às ' + new Date().toLocaleTimeString('pt-BR') + '. O alerta permanece.'; render(); } });
 $('realBtn').addEventListener('click', () => setSource('real'));

@@ -111,7 +111,7 @@ export function createMap(el, { label = 'PULLER' } = {}) {
       attrs(q('bandText'), { transform: `translate(${zoneX} ${zy})` });
     }
     q('dir').textContent = s.dir || '';
-    show(q('overlay'), !!s.overlay); if (s.overlay) q('ovText').textContent = s.overlay;
+    show(q('overlay'), !!s.overlay); if (s.overlay) { const t = q('ovText'); t.textContent = s.overlay; t.removeAttribute('textLength'); t.removeAttribute('lengthAdjust'); t.setAttribute('font-size', s.overlay.length > 30 ? '11' : '12.5'); if (s.overlay.length > 38) { t.setAttribute('textLength', '304'); t.setAttribute('lengthAdjust', 'spacingAndGlyphs'); } }
   }
   return { draw };
 }
@@ -126,4 +126,44 @@ export function initTheme(btn) {
   };
   apply();
   if (btn) btn.addEventListener('click', () => { t = order[(order.indexOf(t) + 1) % 3]; localStorage.setItem('theme', t); apply(); });
+}
+
+// ===== Alertas para quem não está olhando a tela: som por nível, voz e tela ligada =====
+// iPhone exige um toque do usuário para liberar som e voz. A tela precisa ficar acesa.
+export function createAlerter() {
+  const a = { on: false, ctx: null, wake: null };
+  a.tone = (freq, dur, delay = 0) => {
+    try { if (!a.on || !a.ctx) return; const t = a.ctx.currentTime + delay, o = a.ctx.createOscillator(), g = a.ctx.createGain();
+      o.frequency.value = freq; g.gain.setValueAtTime(.32, t); g.gain.exponentialRampToValueAtTime(.001, t + dur); o.connect(g); g.connect(a.ctx.destination); o.start(t); o.stop(t + dur); } catch (e) {}
+  };
+  // Padrões diferentes para reconhecer o nível só pelo som.
+  a.pattern = level => {
+    if (level === 'critical') { a.tone(1150, .22); a.tone(820, .22, .25); a.tone(1150, .22, .5); a.tone(820, .22, .75); }
+    else if (level === 'intervention') { a.tone(980, .14); a.tone(980, .14, .2); a.tone(980, .14, .4); }
+    else if (level === 'warning') { a.tone(860, .18); a.tone(860, .18, .28); }
+    else if (level === 'info') { a.tone(700, .12); a.tone(940, .16, .16); }
+  };
+  a.say = text => {
+    if (!a.on || !window.speechSynthesis) return;
+    try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.lang = 'pt-BR'; u.rate = 1.05; u.volume = 1; speechSynthesis.speak(u); } catch (e) {}
+  };
+  a.requestWake = async () => { try { if (navigator.wakeLock) { a.wake = await navigator.wakeLock.request('screen'); return 'tela ligada'; } return 'tela ligada não suportada'; } catch (e) { return 'tela ligada recusada'; } };
+  a.enable = async () => {
+    const AC = window.AudioContext || window.webkitAudioContext; if (!AC) throw new Error('som não suportado');
+    a.ctx = a.ctx || new AC(); await a.ctx.resume(); a.on = true; a.pattern('info');
+    if (window.speechSynthesis) { try { const u = new SpeechSynthesisUtterance('Alertas por voz ativados'); u.lang = 'pt-BR'; speechSynthesis.speak(u); } catch (e) {} }
+    return a.requestWake();
+  };
+  a.disable = async () => { a.on = false; try { window.speechSynthesis && speechSynthesis.cancel(); if (a.wake) { await a.wake.release(); a.wake = null; } } catch (e) {} };
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && a.on && !a.wake) a.requestWake(); });
+  return a;
+}
+
+// Ordem de gravidade. Sem dados = tratado como crítico.
+export const RANK = { outside: 0, warning: 1, intervention: 2, critical: 3, unknown: 3 };
+
+// Tela cheia por alguns segundos quando o alerta piora (toque para fechar).
+export function flash(el, level, text) {
+  el.className = 'flash show ' + level; el.querySelector('strong').textContent = text;
+  clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove('show'), 3500);
 }

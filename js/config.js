@@ -10,24 +10,25 @@ export const SUPABASE = LOCAL ? { url: '', anonKey: '' } : { url: 'https://fvony
 // Os dois aparelhos precisam usar a mesma sessão.
 export const SESSION_ID = 'teste-01';
 
-// Valores padrão. São SUGESTÕES ainda não confirmadas pelo Vinicius
-// (ver documento "Plano até o MVP e perguntas ao Vinicius").
+// Valores padrão. Ajustados com as respostas do Vinicius em 16/12/2026.
 export const DEFAULTS = {
   version: 1,
   area: 50,            // ha (pivô simulado)
-  width: 3.27,         // m, largura do bloco
-  crewBlocks: 20,      // blocos ocupados pela turma
-  warning: 300,        // m, alerta preventivo
-  intervention: 250,   // m, intervenção
-  critical: 200,       // m, separação mínima
-  margin: 0,           // m, margem técnica extra
-  reach: 5,            // m, alcance da máquina além da antena GPS (dimensões)
-  maxAcc: 10,          // m, pior precisão de GPS aceita
-  gpsValidity: 10,     // s, idade máxima da posição da Puller
-  crewValidity: 15,    // min, idade máxima da posição da turma
-  crewRate: 80,        // m/h, avanço lateral máximo suposto da turma (frente projetada)
-  ackTimeout: 10,      // s, prazo para a Puller confirmar o recebimento
   az: 0,               // graus, direção das linhas de plantio (0 = norte-sul)
+  b1: 0,               // lado do bloco 1 (primeiro semeado): 0 ou 1, ver geo.effAz
+  width: 3.27,         // m, largura do bloco (4 linhas de fêmea)
+  crewBlocks: 20,      // blocos ocupados pela turma (2 pessoas por bloco)
+  machineBlocks: 3,    // blocos de fêmea cobertos pela Puller (Hagie/Oxbo)
+  critical: 200,       // m, separação mínima (nova safra; safra passada: 100)
+  intervention: 250,   // m
+  warning: 300,        // m, alerta preventivo
+  margin: 0,           // m, margem técnica extra
+  maxAcc: 10,          // m, pior precisão de GPS aceita
+  gpsValidity: 5,      // s, idade máxima da posição da Puller (envio a cada 1 s)
+  updateMin: 10,       // min, lembrete para o apontador reconfirmar o bloco
+  crewValidity: 15,    // min, depois disso a posição da turma vence (= crítico)
+  crewRate: 0,         // m/h, projeção automática da turma (0 = desligada; quem atualiza é o apontador)
+  ackTimeout: 10,      // s, prazo para a Puller confirmar o recebimento
   cf: '', cooperado: '', turma: '', operador: ''
 };
 

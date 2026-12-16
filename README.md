@@ -49,13 +49,20 @@ node --test tests/geo.test.mjs
 
 ## Lógica de segurança (resumo)
 
-- Distância medida no eixo de avanço da turma, da Puller até a **frente projetada**:
-  a última frente confirmada mais o avanço máximo suposto da turma desde então
-  (padrão 80 m/h). Esquecer de atualizar antecipa o alerta, nunca o atrasa.
-- Distância conservadora = nominal − erro do GPS − margem técnica − alcance da máquina.
-- Níveis: preventivo 300 m · intervenção 250 m · crítico 200 m (sugestões não validadas).
-- Sem login, sem conexão, sem GPS, GPS impreciso, sem turma, configuração trocada ou
-  turma vencida → **informação não confiável** (nunca é mostrado como seguro).
+Valores ajustados com as respostas do Vinicius (16/12/2026); todos editáveis no Apontador.
+
+- Bloco 1 = primeiro bloco semeado; a numeração segue o sentido da plantadeira.
+  O lado do bloco 1 é escolhido no Apontador e fica sempre à esquerda do mapa.
+- A frente da turma só avança quando o apontador envia o bloco (projeção automática
+  desligada por padrão). Lembrete aos 10 min; aos 15 min a posição vence.
+- Distância medida no eixo de avanço da turma, da Puller até a frente.
+  Distância conservadora = nominal − erro do GPS − margem − meia largura da Puller
+  (3 blocos de fêmea).
+- Níveis em escala: mínimo 100, 150 ou 200 m; intervenção = mínimo + 50; preventivo = mínimo + 100.
+- Posição da Puller enviada a cada 1 s; vence em 5 s.
+- Sem login, conexão, GPS, turma ou configuração → **sem dados = tratado como crítico**.
+- Alertas por som (padrão por nível), voz em português e tela cheia; Puller e Apontador
+  são avisados quando a Puller entra no pivô.
 
 ## Limitações conhecidas
 

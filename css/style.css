@@ -179,3 +179,17 @@ td,th{padding:7px 6px;text-align:left;border-bottom:1px solid var(--line)}th{col
 .top h1{flex:0 0 auto}.top .pill{min-width:0;overflow:hidden;text-overflow:ellipsis;margin-left:auto}
 .userbar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:-2px 0 10px;padding:6px 6px 6px 12px;background:var(--surface);border-radius:12px;font-size:13px;color:var(--muted)}
 .userbar[hidden]{display:none}.userbar b{color:var(--text);font-weight:700;overflow-wrap:anywhere}.userbar button{min-height:40px;font-size:13.5px;padding:0 14px;flex:none}
+/* ----- sem dados = tratado como crítico (vermelho, sem pulsar) ----- */
+.banner.unknown,.status.unknown{background:var(--red);color:#fff;box-shadow:none}
+.level.active.unknown{background:var(--red);color:#fff;box-shadow:none}
+/* ----- alerta em tela cheia ----- */
+.flash{position:fixed;inset:0;z-index:50;display:none;place-items:center;text-align:center;padding:24px;background:var(--red);color:#fff}
+.flash.show{display:grid}
+.flash.warning{background:var(--amber);color:#111}.flash.intervention{background:var(--orange);color:#111}.flash.info{background:var(--green);color:#fff}
+.flash strong{font-size:clamp(30px,9vw,56px);line-height:1.08;font-weight:900;letter-spacing:-.02em}
+.flash small{display:block;margin-top:14px;font-size:14px;opacity:.85;color:inherit}
+/* ----- escala de limites ----- */
+.presets{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.presets button{font-size:13px;min-height:44px}
+.form select{display:block;width:100%;height:48px;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:0 10px;margin-top:4px;font-size:16px}
+.form .wide{grid-column:1/-1}

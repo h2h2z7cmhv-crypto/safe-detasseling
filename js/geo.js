@@ -80,6 +80,15 @@ export function vRange(f, x) {
 
 export const blockCount = (f, w) => Math.ceil(f.D / w);
 
+// Bloco 1 = primeiro bloco semeado. b1 = 0: bloco 1 no lado à esquerda das linhas
+// (rumo az + 270°); b1 = 1: lado oposto. Girar 180° mantém o bloco 1 sempre à
+// esquerda do mapa, numerando no sentido da plantadeira.
+export const effAz = c => ((Number(c.az) || 0) + (c.b1 ? 180 : 0)) % 360;
+export const sideBearing = (az, b1) => ((Number(az) || 0) + (b1 ? 90 : 270)) % 360;
+
+// Metade da largura de trabalho da Puller (a antena GPS fica no centro da máquina).
+export const reachOf = c => c.machineBlocks ? c.machineBlocks * c.width / 2 : (c.reach || 0);
+
 // Turma: bloco b é a frente mais avançada; dir = sentido de avanço.
 export function crew(b, dir, w, n, D) {
   const sign = dir === 'right' ? 1 : -1;

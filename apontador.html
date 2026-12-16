@@ -21,6 +21,7 @@
 <p id="lgMsg" class="error" role="alert"></p></section>
 
 <div id="zoneBanner" class="status unknown" role="status">—</div>
+<div id="apAlert" class="dir-alert" role="alert">—</div>
 
 <div class="layout">
 <div>
@@ -42,7 +43,7 @@
 </div>
 
 <section class="card">
-<div class="levels"><span class="level outside" data-l="outside">FORA</span><span class="level warning" data-l="warning">ATENÇÃO</span><span class="level intervention" data-l="intervention">INTERV.</span><span class="level critical" data-l="critical">CRÍTICO</span><span class="level unknown" data-l="unknown">INVÁLIDO</span></div>
+<div class="levels"><span class="level outside" data-l="outside">FORA</span><span class="level warning" data-l="warning">ATENÇÃO</span><span class="level intervention" data-l="intervention">INTERV.</span><span class="level critical" data-l="critical">CRÍTICO</span><span class="level unknown" data-l="unknown">SEM DADOS</span></div>
 <div class="metric"><span>Distância Puller → turma</span><strong id="distanceText">—</strong><small id="consText">—</small></div>
 <div class="meta">
 <div><span>Conexão</span><strong id="apComm">—</strong></div>
@@ -55,6 +56,7 @@
 <div><span>Pivô</span><strong id="pivotInfo">—</strong></div>
 </div>
 <button id="ackButton" class="btn-block">Confirmar ciência do alerta</button><p class="hint" id="ackMessage">Nenhum alerta ativo.</p>
+<button id="soundBtn" class="btn-block">Ativar som, voz e tela ligada</button><p class="hint" id="soundState">Avisa por voz quando a Puller entra no pivô ou se aproxima da turma.</p>
 </section>
 </div>
 
@@ -72,14 +74,17 @@
 <label>Máquina / operador<input id="operador" placeholder="Fictício"></label>
 <label>Área simulada (ha)<input id="area" type="number" inputmode="decimal" min="1" max="1000" step=".1"></label>
 <label>Direção das linhas (°)<input id="az" type="number" inputmode="decimal" min="0" max="179.9" step=".1"></label>
+<label class="wide">Lado do bloco 1 (primeiro semeado)<select id="b1"><option value="0">—</option><option value="1">—</option></select></label>
 <label>Largura do bloco (m)<input id="width" type="number" inputmode="decimal" min=".1" max="100" step=".01"></label>
 <label>Blocos ocupados<input id="crewBlocks" type="number" inputmode="numeric" min="1" max="200" step="1"></label>
+<div class="presets" role="group" aria-label="Escala de limites"><button type="button" data-p="100">Mínimo 100 m</button><button type="button" data-p="150">Mínimo 150 m</button><button type="button" data-p="200">Mínimo 200 m</button></div>
 <label>Preventivo (m)<input id="warning" type="number" inputmode="numeric" min="3" max="5000"></label>
 <label>Intervenção (m)<input id="intervention" type="number" inputmode="numeric" min="2" max="5000"></label>
 <label>Crítico (m)<input id="critical" type="number" inputmode="numeric" min="1" max="5000"></label>
 <label>Margem técnica (m)<input id="margin" type="number" inputmode="decimal" min="0" max="1000" step=".1"></label>
-<label>Alcance da máquina (m)<input id="reach" type="number" inputmode="decimal" min="0" max="100" step=".1"></label>
-<label>Avanço máx. turma (m/h)<input id="crewRate" type="number" inputmode="numeric" min="0" max="2000"></label>
+<label>Blocos cobertos pela Puller<input id="machineBlocks" type="number" inputmode="numeric" min="1" max="20" step="1"></label>
+<label>Lembrete reconfirmar bloco (min)<input id="updateMin" type="number" inputmode="decimal" min="1" max="240" step=".5"></label>
+<label>Projeção da turma (m/h, 0 = desligada)<input id="crewRate" type="number" inputmode="numeric" min="0" max="2000"></label>
 <label>Precisão máx. GPS (± m)<input id="maxAcc" type="number" inputmode="decimal" min="1" max="100" step=".1"></label>
 <label>Validade GPS (s)<input id="gpsValidity" type="number" inputmode="numeric" min="1" max="600"></label>
 <label>Validade turma (min)<input id="crewValidity" type="number" inputmode="decimal" min=".1" max="240" step=".1"></label>
@@ -87,7 +92,7 @@
 <button id="apply" class="primary">Publicar configuração</button>
 </div>
 <p id="formError" class="error" role="alert"></p>
-<p class="hint">Ao publicar, o bloco anterior deixa de valer e precisa ser reenviado.</p>
+<p class="hint">Bloco 1 = primeiro bloco semeado; ele fica sempre à esquerda do mapa e a numeração segue o sentido da plantadeira. Ao publicar, o bloco anterior deixa de valer e precisa ser reenviado.</p>
 </div>
 <div class="group"><h3>CONEXÃO</h3><div class="tools"><button id="connBtn">Simular perda de conexão</button><button id="export">Exportar CSV</button><button id="logoutBtn">Sair</button></div></div>
 <div class="group"><h3>HISTÓRICO</h3><div class="table-wrap"><table><thead><tr><th>Hora</th><th>Seq.</th><th>Evento</th><th>Bloco</th><th>Dist. (m)</th><th>Estado</th></tr></thead><tbody id="historyBody"></tbody></table></div>
@@ -95,5 +100,6 @@
 </details>
 <p class="footer"><b>Protótipo</b> · dados fictícios · não substitui os procedimentos de segurança</p>
 </main>
+<div id="flash" class="flash" role="alert"><div><strong>—</strong><small>Toque para fechar</small></div></div>
 <script type="module" src="js/apontador.js"></script>
 </body></html>
