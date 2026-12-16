@@ -8,6 +8,10 @@ create table if not exists public.safezone_state (
   primary key (session, path)
 );
 
+-- Acesso pela API só para usuários logados (o projeto não libera tabelas novas automaticamente).
+revoke all on public.safezone_state from anon;
+grant select, insert, update on public.safezone_state to authenticated;
+
 -- Segurança: só usuários logados leem e escrevem (MVP; perfis por usuário ficam para depois).
 alter table public.safezone_state enable row level security;
 drop policy if exists "logados leem"     on public.safezone_state;
