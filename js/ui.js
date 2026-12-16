@@ -78,6 +78,7 @@ export function createMap(el, { label = 'PULLER' } = {}) {
     el.querySelectorAll('.fpath').forEach(p => p.setAttribute('d', d));
     attrs(q('north'), { transform: `rotate(${-f.az})` });
 
+    let zoneX = null; const boxes = [];
     const c = s.crew; show(q('crew'), !!c);
     if (c) {
       q('crew').style.opacity = s.dim ? '.35' : '1';
@@ -89,7 +90,7 @@ export function createMap(el, { label = 'PULLER' } = {}) {
       attrs(q('worked'), c.sign === 1 ? { x: 60, width: Math.max(0, r - 60) } : { x: r, width: Math.max(0, 460 - r) });
       attrs(q('front'), { x1: cf, x2: cf }); attrs(q('rear'), { x1: r, x2: r });
       attrs(q('projLine'), { x1: pf, x2: pf }); show(q('projLine'), Math.abs(pf - cf) > .5);
-      attrs(q('bandText'), { transform: `translate(${(pf + edge) / 2} ${236})` }); attrs(q('arrow'), { transform: `scale(${c.sign} 1)` });
+      zoneX = (pf + edge) / 2; attrs(q('arrow'), { transform: `scale(${c.sign} 1)` });
       q('radius').textContent = fmt(s.critical) + ' m';
       attrs(q('crewText'), { transform: `translate(${(cf + r) / 2 + 3.5} ${340}) rotate(-90)` });
     }
@@ -98,7 +99,16 @@ export function createMap(el, { label = 'PULLER' } = {}) {
     if (m) {
       const mx = px(m.x), my = py(m.y);
       attrs(q('dot'), { cx: mx, cy: my }); attrs(q('halo'), { cx: mx, cy: my, r: Math.max(9, m.acc * sc) });
-      attrs(q('mlabel'), { transform: `translate(${Math.max(120, Math.min(400, mx))} ${Math.min(432, my + 24)})` });
+      // Etiqueta abaixo do ponto; acima se não couber embaixo.
+      const lx = Math.max(120, Math.min(400, mx)), ly = my + 24 > 432 ? my - 24 : my + 24;
+      attrs(q('mlabel'), { transform: `translate(${lx} ${ly})` });
+      boxes.push([mx - 11, my - 11, mx + 11, my + 11], [lx - lw / 2 - 3, ly - 13, lx + lw / 2 + 3, ly + 13]);
+    }
+    // Texto "200 m · EXCLUSÃO": na altura padrão, ou na primeira altura livre que não encosta na Puller.
+    if (zoneX != null) {
+      const hit = y => boxes.some(b => zoneX + 34 > b[0] && zoneX - 34 < b[2] && y + 54 > b[1] && y - 16 < b[3]);
+      const zy = [236, 160, 316, 120, 360].find(y => !hit(y)) ?? 236;
+      attrs(q('bandText'), { transform: `translate(${zoneX} ${zy})` });
     }
     q('dir').textContent = s.dir || '';
     show(q('overlay'), !!s.overlay); if (s.overlay) q('ovText').textContent = s.overlay;
