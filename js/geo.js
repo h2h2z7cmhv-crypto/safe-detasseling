@@ -48,7 +48,7 @@ function makeField(origin, az, poly, kind) {
 // Pivô simulado: círculo com a área dada, centrado em "center".
 export function circleField(center, areaHa, az) {
   const r = diameter(areaHa) / 2, poly = [];
-  for (let i = 0; i < 96; i++) { const t = i / 96 * 2 * Math.PI; poly.push([r * Math.cos(t), r * Math.sin(t)]); }
+  for (let i = 0; i < 360; i++) { const t = i / 360 * 2 * Math.PI; poly.push([r * Math.cos(t), r * Math.sin(t)]); }
   return makeField({ lat: center.lat, lon: center.lon }, az, poly, 'simulado');
 }
 

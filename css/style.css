@@ -1,13 +1,13 @@
 /* ===== Projeto de Segurança · estilo (celular primeiro, modo claro e escuro) =====
    Base neutra. Verde #008000 = destaques positivos e ações.
    Laranjas #FFA500 / #FF5C00 = somente destaques negativos (atenção, intervenção, falhas).
-   Vermelho = somente nível CRÍTICO e zona de exclusão. */
+   Vermelho #E53935 = somente o alerta CRÍTICO. Zona de exclusão no mapa = #FF1D00. */
 :root{
   color-scheme:dark;
   --bg:#0a0a0a;--surface:#151515;--surface2:#212121;--line:#2b2b2b;
   --text:#f2f2f2;--muted:#929292;
   --green:#008000;--green-text:#3fae3f;
-  --amber:#FFA500;--orange:#FF5C00;--red:#E53935;
+  --amber:#FFA500;--orange:#FF5C00;--red:#E53935;--zone:#FF1D00;
   --field:#17211b;--rows:#ffffff17;--worked:#0d0d0d;--edge:#3a4a40;--crew:#f2f2f2;--label:#0a0a0a;
   --r:14px;--tap:52px;
 }
@@ -72,8 +72,8 @@ small,.muted{color:var(--muted)}
 .legend::-webkit-scrollbar{display:none}
 .legend span{display:inline-flex;align-items:center;gap:6px}
 .sw{display:inline-block;width:16px;height:10px;border-radius:3px}
-.sw.dot{width:10px;height:10px;border-radius:50%;background:#ff3b30;box-shadow:0 0 0 2px var(--surface),0 0 0 3px var(--text)}
-.sw.crew{background:var(--crew);opacity:.28}.sw.zone{background:var(--red);opacity:.75}
+.sw.dot{width:10px;height:10px;border-radius:50%;background:var(--text);box-shadow:0 0 0 2px var(--surface),0 0 0 3px var(--text)}
+.sw.crew{background:var(--crew);opacity:.28}.sw.zone{background:var(--zone);opacity:.7}
 .sw.front{height:0;border-top:3px dashed var(--text);border-radius:0}.sw.proj{height:0;border-top:3px solid var(--orange);border-radius:0}
 .sw.ghost{height:0;border-top:2px dashed var(--muted);border-radius:0}
 
@@ -167,12 +167,13 @@ td,th{padding:7px 6px;text-align:left;border-bottom:1px solid var(--line)}th{col
 
 /* ----- cores do mapa (seguem o tema) ----- */
 .m-field{fill:var(--field)}.m-edge{fill:none;stroke:var(--edge);stroke-width:1.4}.m-rows{stroke:var(--rows)}
-.m-worked{fill:var(--worked);opacity:.75}.m-zone{fill:var(--red);opacity:.5}.m-hatch{stroke:#ffffff;opacity:.18}
+.m-worked{fill:var(--worked);opacity:.75}.m-zone{fill:var(--zone);opacity:.68}.m-hatch{stroke:#ffffff;opacity:.18}
 .m-crew{fill:var(--crew);opacity:.2}.m-proj{fill:var(--orange);opacity:.32}
 .m-front{stroke:var(--text)}.m-rear{stroke:var(--text);opacity:.55}.m-projline{stroke:var(--orange)}
 .m-ghost{stroke:var(--muted)}.m-ink{fill:var(--text)}.m-mut{fill:var(--muted)}
 .m-chip{fill:var(--surface);stroke:var(--line)}.m-ov{fill:var(--surface);stroke:var(--orange);stroke-width:2}
-.m-dot{fill:#ff3b30;stroke:var(--label);stroke-width:2.5}.m-halo{fill:#ff3b30;opacity:.18}
+.m-dot{fill:var(--text);stroke:var(--label);stroke-width:3}.m-halo{fill:var(--text);opacity:.16}
 .m-zonetext{fill:#fff}
 .top h1{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 @media (max-width:420px){.top h1 span{display:none}.pill{font-size:10px;padding:5px 8px}}
+.top h1{flex:0 0 auto}.top .pill{min-width:0;overflow:hidden;text-overflow:ellipsis;margin-left:auto}

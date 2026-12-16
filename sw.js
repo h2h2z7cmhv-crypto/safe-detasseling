@@ -1,6 +1,6 @@
 // Service worker: guarda as telas para abrir sem internet.
 // Rede primeiro (para receber atualizações), cache como reserva.
-const CACHE = 'safezone-v5';
+const CACHE = 'safezone-v6';
 const ASSETS = ['./', './index.html', './apontador.html', './puller.html', './css/style.css', './manifest.webmanifest', './icons/icon.svg', './icons/icon-180.png', './icons/icon-192.png', './icons/icon-512.png',
   './js/config.js', './js/geo.js', './js/link.js', './js/ui.js', './js/mapfile.js', './js/apontador.js', './js/puller.js'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting())); });
