@@ -39,41 +39,41 @@ export const LEVEL_TEXT = { outside: 'FORA DO PREVENTIVO', warning: 'ATENÇÃO',
 // O mapa é desenhado no sistema do campo: linhas de plantio na vertical,
 // blocos da esquerda para a direita. A seta "N" mostra onde fica o norte.
 export function createMap(el, { label = 'PULLER' } = {}) {
-  const lw = label.length * 6.4 + 18;
-  el.innerHTML = `<svg viewBox="70 70 380 398" role="img" aria-label="Mapa do pivô com a turma, a zona de exclusão e a Puller">
+  const lw = label.length * 6.6 + 20;
+  el.innerHTML = `<svg viewBox="78 72 364 386" role="img" aria-label="Mapa do pivô com a turma, a zona de exclusão e a Puller">
 <defs><clipPath id="fc"><path class="fpath"/></clipPath>
-<pattern id="rows" width="8" height="8" patternUnits="userSpaceOnUse"><path d="M4 0V8" stroke="#8db49a" stroke-width=".8" opacity=".36"/></pattern>
-<pattern id="hatch" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path d="M0 0V9" stroke="#ffb1a8" stroke-width="2" opacity=".25"/></pattern></defs>
-<path class="fpath" fill="#24583c"/>
+<pattern id="rows" width="9" height="9" patternUnits="userSpaceOnUse"><path d="M4.5 0V9" class="m-rows" stroke-width=".9"/></pattern>
+<pattern id="hatch" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path d="M0 0V10" class="m-hatch" stroke-width="2.5"/></pattern></defs>
+<path class="fpath m-field"/>
 <g clip-path="url(#fc)"><rect x="60" y="60" width="400" height="400" fill="url(#rows)"/>
 <g data-k="crew">
-<rect data-k="worked" y="60" height="400" fill="#15271f" opacity=".86"/>
-<rect data-k="band" y="60" height="400" fill="#b7443c"/>
+<rect data-k="worked" class="m-worked" y="60" height="400"/>
+<rect data-k="band" class="m-zone" y="60" height="400"/>
 <rect data-k="hatch" y="60" height="400" fill="url(#hatch)"/>
-<rect data-k="proj" y="60" height="400" fill="#ffa64d" opacity=".28"/>
-<rect data-k="crewBand" y="60" height="400" fill="#f4cf78" opacity=".32"/>
-<line data-k="rear" y1="60" y2="460" stroke="#fff" stroke-width="2.2" opacity=".95"/>
-<line data-k="front" y1="60" y2="460" stroke="#ffcf75" stroke-width="3.2" stroke-dasharray="8 5" stroke-linecap="round"/>
-<line data-k="projLine" y1="60" y2="460" stroke="#ffa64d" stroke-width="2"/>
-<g data-k="bandText" text-anchor="middle" fill="#fff"><path data-k="arrow" d="M-19 -5H3V-13L21 0L3 13V5H-19Z" fill="#fff"/><text data-k="radius" y="33" font-size="17" font-weight="800">200 m</text><text y="46" font-size="9" font-weight="700">EXCLUSÃO</text></g>
-<text data-k="crewText" text-anchor="middle" fill="#ffe7b0" font-size="9" font-weight="800">TURMA</text>
+<rect data-k="proj" class="m-proj" y="60" height="400"/>
+<rect data-k="crewBand" class="m-crew" y="60" height="400"/>
+<line data-k="rear" class="m-rear" y1="60" y2="460" stroke-width="2"/>
+<line data-k="front" class="m-front" y1="60" y2="460" stroke-width="3" stroke-dasharray="9 6" stroke-linecap="round"/>
+<line data-k="projLine" class="m-projline" y1="60" y2="460" stroke-width="2.4"/>
+<g data-k="bandText" text-anchor="middle" class="m-zonetext"><path data-k="arrow" d="M-19 -5H3V-13L21 0L3 13V5H-19Z"/><text data-k="radius" y="34" font-size="18" font-weight="800">200 m</text><text y="48" font-size="9.5" font-weight="700" letter-spacing=".08em">EXCLUSÃO</text></g>
+<text data-k="crewText" text-anchor="middle" class="m-ink" font-size="10" font-weight="800" letter-spacing=".12em">TURMA</text>
 </g>
-<line data-k="ghost" y1="60" y2="460" stroke="#cfd8d3" stroke-width="1.4" stroke-dasharray="3 4" opacity=".85"/>
+<line data-k="ghost" class="m-ghost" y1="60" y2="460" stroke-width="1.6" stroke-dasharray="3 4"/>
 </g>
-<path class="fpath" fill="none" stroke="#789686" stroke-width="1.4"/>
-<g transform="translate(430 96)"><circle r="12" fill="#10211a" stroke="#476253"/><g data-k="north"><path d="M0 -9L4 3L0 0L-4 3Z" fill="#d6e6dc"/></g><text y="25" text-anchor="middle" font-size="9" fill="#a0b5aa" font-weight="700">N</text></g>
-<g data-k="machine"><circle data-k="halo" r="9" fill="#ff6258" opacity=".22"/><circle data-k="dot" r="6.5" fill="#ff6258" stroke="#fff0e9" stroke-width="2"/>
-<g data-k="mlabel"><rect x="${-lw / 2}" y="-10" width="${lw}" height="20" rx="5" fill="#10211a" stroke="#8d554d"/><text y="3.5" font-size="10" fill="#ffd7d1" font-weight="750" text-anchor="middle">${label}</text></g></g>
-<text data-k="dir" x="260" y="452" text-anchor="middle" fill="#d6e6dc" font-size="12" font-weight="800">—</text>
-<g data-k="overlay"><rect x="95" y="239" width="330" height="42" rx="8" fill="#432320" stroke="#ff8177"/><text data-k="ovText" x="260" y="265" text-anchor="middle" fill="#ffe1dc" font-size="12" font-weight="750">—</text></g>
+<path class="fpath m-edge"/>
+<g transform="translate(424 92)"><circle r="13" class="m-chip"/><g data-k="north"><path d="M0 -9L4.5 3.5L0 .5L-4.5 3.5Z" class="m-ink"/></g><text y="27" text-anchor="middle" font-size="9" class="m-mut" font-weight="800">N</text></g>
+<g data-k="machine"><circle data-k="halo" class="m-halo" r="9"/><circle data-k="dot" class="m-dot" r="7.5"/>
+<g data-k="mlabel"><rect x="${-lw / 2}" y="-11" width="${lw}" height="22" rx="11" class="m-chip"/><text y="4" font-size="10.5" class="m-ink" font-weight="800" text-anchor="middle">${label}</text></g></g>
+<text data-k="dir" x="260" y="452" text-anchor="middle" class="m-mut" font-size="12" font-weight="800" letter-spacing=".04em">—</text>
+<g data-k="overlay"><rect x="96" y="236" width="328" height="46" rx="12" class="m-ov"/><text data-k="ovText" x="260" y="264" text-anchor="middle" class="m-ink" font-size="12.5" font-weight="800">—</text></g>
 </svg>`;
   const q = key => el.querySelector(`[data-k="${key}"]`);
 
   // s: { field, crew (com confirmedFront), critical, valid, dim, ghostX, machine{x,y,acc}|null, overlay, dir }
   function draw(s) {
     const f = s.field, b = bounds(f.poly), Du = b.maxU - b.minU, Dv = b.maxV - b.minV;
-    const sc = 330 / Math.max(Du, Dv, 1), cv = (b.minV + b.maxV) / 2;
-    const px = x => 260 + (x - Du / 2) * sc, py = v => 260 - (v - cv) * sc;
+    const sc = 350 / Math.max(Du, Dv, 1), cv = (b.minV + b.maxV) / 2;
+    const px = x => 260 + (x - Du / 2) * sc, py = v => 255 - (v - cv) * sc;
     const d = 'M' + f.poly.map(([u, v]) => px(u - f.minU).toFixed(1) + ' ' + py(v).toFixed(1)).join('L') + 'Z';
     el.querySelectorAll('.fpath').forEach(p => p.setAttribute('d', d));
     attrs(q('north'), { transform: `rotate(${-f.az})` });
@@ -89,19 +89,31 @@ export function createMap(el, { label = 'PULLER' } = {}) {
       attrs(q('worked'), c.sign === 1 ? { x: 60, width: Math.max(0, r - 60) } : { x: r, width: Math.max(0, 460 - r) });
       attrs(q('front'), { x1: cf, x2: cf }); attrs(q('rear'), { x1: r, x2: r });
       attrs(q('projLine'), { x1: pf, x2: pf }); show(q('projLine'), Math.abs(pf - cf) > .5);
-      attrs(q('bandText'), { transform: `translate(${(pf + edge) / 2} ${242})` }); attrs(q('arrow'), { transform: `scale(${c.sign} 1)` });
+      attrs(q('bandText'), { transform: `translate(${(pf + edge) / 2} ${236})` }); attrs(q('arrow'), { transform: `scale(${c.sign} 1)` });
       q('radius').textContent = fmt(s.critical) + ' m';
-      attrs(q('crewText'), { transform: `translate(${(cf + r) / 2 + 3} ${330}) rotate(-90)` });
+      attrs(q('crewText'), { transform: `translate(${(cf + r) / 2 + 3.5} ${340}) rotate(-90)` });
     }
     const g = s.ghostX; show(q('ghost'), g != null); if (g != null) attrs(q('ghost'), { x1: px(g), x2: px(g) });
     const m = s.machine; show(q('machine'), !!m);
     if (m) {
       const mx = px(m.x), my = py(m.y);
       attrs(q('dot'), { cx: mx, cy: my }); attrs(q('halo'), { cx: mx, cy: my, r: Math.max(9, m.acc * sc) });
-      attrs(q('mlabel'), { transform: `translate(${Math.max(115, Math.min(405, mx))} ${Math.min(435, my + 22)})` });
+      attrs(q('mlabel'), { transform: `translate(${Math.max(120, Math.min(400, mx))} ${Math.min(432, my + 24)})` });
     }
     q('dir').textContent = s.dir || '';
     show(q('overlay'), !!s.overlay); if (s.overlay) q('ovText').textContent = s.overlay;
   }
   return { draw };
+}
+
+// ===== Tema claro/escuro: automático (sistema) → claro → escuro =====
+export function initTheme(btn) {
+  const order = ['auto', 'light', 'dark'], icon = { auto: '◐', light: '☀', dark: '☾' };
+  let t = localStorage.getItem('theme') || 'auto';
+  const apply = () => {
+    if (t === 'auto') delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = t;
+    if (btn) { btn.textContent = icon[t]; btn.setAttribute('aria-label', 'Tema: ' + ({ auto: 'automático', light: 'claro', dark: 'escuro' })[t]); }
+  };
+  apply();
+  if (btn) btn.addEventListener('click', () => { t = order[(order.indexOf(t) + 1) % 3]; localStorage.setItem('theme', t); apply(); });
 }

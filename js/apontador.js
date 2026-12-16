@@ -3,7 +3,8 @@ import { SESSION_ID, DEFAULTS, DEFAULT_CENTER } from './config.js';
 import { SafeLink } from './link.js';
 import * as G from './geo.js';
 import { parseMapFile } from './mapfile.js';
-import { $, fmt, clockS, agoS, dirTxt, show, presenceOnline, startHeartbeat, registerSW, exportCSV, createMap } from './ui.js';
+import { $, fmt, clockS, agoS, dirTxt, show, presenceOnline, startHeartbeat, registerSW, exportCSV, createMap, initTheme } from './ui.js';
+initTheme($('themeBtn'));
 
 const FIELDS = ['area', 'az', 'width', 'crewBlocks', 'warning', 'intervention', 'critical', 'margin', 'reach', 'crewRate', 'maxAcc', 'gpsValidity', 'crewValidity', 'ackTimeout'];
 const IDF = ['cf', 'cooperado', 'turma', 'operador'];
@@ -104,7 +105,7 @@ function render() {
   $('crewUpdate').textContent = s ? clockS(s.t) + ' · ' + agoS(s.t) : '—'; $('crewUpdate').className = ev.key === 'crewStale' ? 'bad' : '';
   const [rt, rc] = receipt(); $('receipt').textContent = rt; $('receipt').className = rc;
   $('projInfo').textContent = ev.crew ? '+' + fmt(ev.crew.adv, 1) + ' m além da confirmada (' + fmt(c.crewRate) + ' m/h)' : '—';
-  $('identity').textContent = [c.cf ? 'CF ' + c.cf : '', c.turma].filter(Boolean).join(' / ') || 'Não identificado';
+  if ($('identity')) $('identity').textContent = [c.cf ? 'CF ' + c.cf : '', c.turma].filter(Boolean).join(' / ') || 'Não identificado';
   $('pivotInfo').textContent = (f.kind === 'real' ? 'Mapa real · ' : 'Pivô simulado · ') + fmt(f.areaHa, 1) + ' ha · ' + n + ' blocos · turma ' + fmt(c.crewBlocks * c.width, 1) + ' m';
   $('progress').max = n; $('progress').value = st.selBlock; $('progress').setAttribute('aria-valuetext', 'Bloco ' + st.selBlock + ' de ' + n);
   $('selOut').textContent = 'Bloco ' + st.selBlock + ' / ' + n; $('endScale').textContent = n + ' · Direita';

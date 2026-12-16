@@ -2,7 +2,8 @@
 import { SESSION_ID, DEFAULTS, DEFAULT_CENTER } from './config.js';
 import { SafeLink } from './link.js';
 import * as G from './geo.js';
-import { $, fmt, clockS, agoS, dirTxt, presenceOnline, startHeartbeat, registerSW, exportCSV, createMap } from './ui.js';
+import { $, fmt, clockS, agoS, dirTxt, presenceOnline, startHeartbeat, registerSW, exportCSV, createMap, initTheme } from './ui.js';
+initTheme($('themeBtn'));
 
 const st = { cfg: null, crew: null, ackedSeq: null, dirChangedMs: 0, apPresence: null, src: 'real', gps: true, poor: false, machine: { x: null, y: 0, vy: 2, t: 0, acc: 5 }, fix: null, watch: null, gpsErr: '', ackAlert: false, lastKey: null, events: [], authOk: false, sound: false, audio: null, beepT: 0, wake: null };
 const C = () => st.cfg || DEFAULTS;

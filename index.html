@@ -2,22 +2,25 @@
 <html lang="pt-BR"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Projeto de Segurança · Safe Detasseling</title>
+<script>try{var t=localStorage.getItem('theme');if(t&&t!=='auto')document.documentElement.dataset.theme=t}catch(e){}</script>
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="theme-color" content="#0b1512">
+<meta name="theme-color" content="#0a0a0a" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f3f4f3" media="(prefers-color-scheme: light)">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Segurança">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="stylesheet" href="css/style.css">
 </head><body><main class="home">
-<header><div><h1>Projeto de Segurança <span>· Safe Detasseling</span></h1><p class="sub">Escolha o perfil deste aparelho</p></div><span class="tag">PROTÓTIPO · DADOS FICTÍCIOS</span></header>
-<a class="role" href="apontador.html"><strong>Apontador</strong><small>Ônibus da turma · informa o bloco da frente e configura o pivô</small></a>
-<a class="role" href="puller.html"><strong>Puller</strong><small>Cabine da máquina · GPS do aparelho e alertas de proximidade</small></a>
-<section class="panel"><h2>Como instalar no iPhone</h2>
-<p class="sub" style="margin-top:6px">No Safari, toque em Compartilhar e depois em <b>Adicionar à Tela de Início</b>. Abra pelo ícone. Para testar, use dois aparelhos: um como Apontador e outro como Puller.</p></section>
-<p class="notice">Protótipo experimental com dados fictícios. Não autoriza trabalho, não libera avanço e não substitui segregação, rádio e procedimentos EHS. Limites e tempos são sugestões ainda não validadas.</p>
+<header class="top" style="justify-content:flex-end"><button id="themeBtn" class="theme" aria-label="Tema">◐</button></header>
+<h1>Projeto de Segurança</h1>
+<p class="lead">Safe Detasseling · escolha o perfil deste aparelho</p>
+<a class="role" href="apontador.html"><i>A</i><div><strong>Apontador</strong><small>Informa a frente da turma e configura o pivô</small></div></a>
+<a class="role" href="puller.html"><i>P</i><div><strong>Puller</strong><small>GPS da máquina e alertas de proximidade</small></div></a>
+<div class="howto"><b>Instalar no iPhone:</b> no Safari, toque em Compartilhar e em <b>Adicionar à Tela de Início</b>. Use dois aparelhos, um em cada perfil.</div>
+<p class="footer"><b>Protótipo</b> · dados fictícios · não substitui segregação, rádio e procedimentos EHS</p>
 </main>
-<script type="module">import {registerSW} from './js/ui.js';registerSW();</script>
+<script type="module">import {registerSW,initTheme} from './js/ui.js';initTheme(document.getElementById('themeBtn'));registerSW();</script>
 </body></html>
