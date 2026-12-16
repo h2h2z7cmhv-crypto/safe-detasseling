@@ -145,6 +145,8 @@ function render() {
 
 function onAuth(state, msg) {
   st.authOk = state === 'ok';
+  $('userBar').hidden = !(SafeLink.mode === 'supabase' && st.authOk);
+  if (state === 'ok') $('userEmail').textContent = msg;
   $('loginCard').classList.toggle('show', SafeLink.mode === 'supabase' && !st.authOk);
   $('lgMsg').textContent = state === 'error' ? msg : '';
   log(state === 'ok' ? 'Sessão iniciada · ' + msg : state === 'login' ? 'Aguardando login' : 'Erro · ' + msg); render();
@@ -182,7 +184,9 @@ $('fartherBtn').addEventListener('click', () => moveMachine(false));
 $('gpsBtn').addEventListener('click', () => { st.gps = !st.gps; if (st.gps) { st.machine.t = now(); log('GPS restabelecido (simulado)'); publishMachine(); } else log('Perda de GPS simulada · posição deixa de ser enviada'); render(); });
 $('accBtn').addEventListener('click', () => { st.poor = !st.poor; st.machine.acc = st.poor ? 25 : 5; log('Precisão simulada: ± ' + st.machine.acc + ' m'); publishMachine(); render(); });
 $('connBtn').addEventListener('click', () => { const off = SafeLink.connected; SafeLink.setOffline(off); log(off ? 'Perda de conexão simulada (este aparelho)' : 'Conexão restabelecida (este aparelho)'); if (!off) { sendAck(); publishMachine(); } render(); });
-$('logoutBtn').addEventListener('click', () => SafeLink.logout());
+const doLogout = () => { if (confirm('Sair deste perfil neste aparelho?')) SafeLink.logout().then(() => { $('lgPass').value = ''; }); };
+$('logoutBtn').addEventListener('click', doLogout);
+$('logoutTop').addEventListener('click', doLogout);
 $('lgBtn').addEventListener('click', () => { $('lgMsg').textContent = 'Entrando…'; SafeLink.login($('lgEmail').value.trim(), $('lgPass').value).catch(e => { $('lgMsg').textContent = 'Falha no login: ' + e.message; }); });
 $('export').addEventListener('click', () => exportCSV('safe-zone-puller-eventos.csv',
   ['Data/hora', 'Evento', 'Bloco turma', 'Sentido', 'Seq.', 'Distância nominal (m)', 'Distância conservadora (m)', 'GPS ± (m)', 'Estado', 'Máquina x (m)', 'Fonte posição', 'Config. versão', 'CF', 'Turma', 'Máquina/operador', 'Crítico (m)', 'Intervenção (m)', 'Preventivo (m)'],

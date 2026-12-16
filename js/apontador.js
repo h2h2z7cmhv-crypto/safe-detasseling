@@ -139,6 +139,8 @@ function render() {
 
 function onAuth(state, msg) {
   st.authOk = state === 'ok';
+  $('userBar').hidden = !(SafeLink.mode === 'supabase' && st.authOk);
+  if (state === 'ok') $('userEmail').textContent = msg;
   $('loginCard').classList.toggle('show', SafeLink.mode === 'supabase' && !st.authOk);
   $('lgMsg').textContent = state === 'error' ? msg : '';
   log(state === 'ok' ? 'Sessão iniciada · ' + msg : state === 'login' ? 'Aguardando login' : 'Erro · ' + msg); render();
@@ -156,7 +158,9 @@ for (const [id, d] of [['leftBtn', 'left'], ['rightBtn', 'right']]) $(id).addEve
 $('sendBtn').addEventListener('click', () => { if (document.activeElement === $('blockInput') && !typed()) return; sendBlock(); });
 $('ackButton').addEventListener('click', () => { const ev = evaluate(); if (ev.level !== 'outside' && !st.ackAlert) { st.ackAlert = true; log('Ciência do alerta: ' + ev.text, ev); $('ackMessage').textContent = 'Ciência registrada às ' + new Date().toLocaleTimeString('pt-BR') + '. O alerta permanece.'; render(); } });
 $('connBtn').addEventListener('click', () => { const off = SafeLink.connected; SafeLink.setOffline(off); log(off ? 'Perda de conexão simulada (este aparelho)' : 'Conexão restabelecida (este aparelho)'); render(); });
-$('logoutBtn').addEventListener('click', () => SafeLink.logout());
+const doLogout = () => { if (confirm('Sair deste perfil neste aparelho?')) SafeLink.logout().then(() => { $('lgPass').value = ''; }); };
+$('logoutBtn').addEventListener('click', doLogout);
+$('logoutTop').addEventListener('click', doLogout);
 $('lgBtn').addEventListener('click', () => { $('lgMsg').textContent = 'Entrando…'; SafeLink.login($('lgEmail').value.trim(), $('lgPass').value).catch(e => { $('lgMsg').textContent = 'Falha no login: ' + e.message; }); });
 
 // ----- mapa do pivô -----

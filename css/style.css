@@ -177,3 +177,5 @@ td,th{padding:7px 6px;text-align:left;border-bottom:1px solid var(--line)}th{col
 .top h1{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 @media (max-width:420px){.top h1 span{display:none}.pill{font-size:10px;padding:5px 8px}}
 .top h1{flex:0 0 auto}.top .pill{min-width:0;overflow:hidden;text-overflow:ellipsis;margin-left:auto}
+.userbar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:-2px 0 10px;padding:6px 6px 6px 12px;background:var(--surface);border-radius:12px;font-size:13px;color:var(--muted)}
+.userbar[hidden]{display:none}.userbar b{color:var(--text);font-weight:700;overflow-wrap:anywhere}.userbar button{min-height:40px;font-size:13.5px;padding:0 14px;flex:none}

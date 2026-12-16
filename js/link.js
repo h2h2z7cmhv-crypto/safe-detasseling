@@ -66,7 +66,8 @@ async function handleSession(s) {
 async function startSupabase() {
   try {
     const { createClient } = await import('https://esm.sh/@supabase/supabase-js@2');
-    sb = createClient(SUPABASE.url, SUPABASE.anonKey);
+    // Login separado por perfil: no mesmo aparelho, Apontador e Puller podem usar usuários diferentes.
+    sb = createClient(SUPABASE.url, SUPABASE.anonKey, { auth: { storageKey: 'safezone-auth-' + role } });
   } catch (e) { onAuthCb('error', 'Não foi possível carregar o Supabase. Verifique a internet.'); return; }
   sb.auth.onAuthStateChange((_ev, session) => { setTimeout(() => handleSession(session), 0); });
   const { data } = await sb.auth.getSession();
@@ -108,6 +109,6 @@ export const SafeLink = {
     forcedOff = off; notify(); if (!off) refresh();
   },
   login(e, pw) { return sb.auth.signInWithPassword({ email: e, password: pw }).then(({ error }) => { if (error) throw error; }); },
-  logout() { return mode === 'supabase' ? sb.auth.signOut() : Promise.resolve(); }
+  logout() { return mode === 'supabase' ? sb.auth.signOut({ scope: 'local' }) : Promise.resolve(); }  // só este perfil, neste aparelho
 };
 window.SafeLink = SafeLink;
