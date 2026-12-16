@@ -3,7 +3,7 @@
 // navegador, sem internet). Para ligar dois celulares, cole aqui a "Project URL"
 // e a chave pública "anon" do painel do Supabase (Project Settings > API).
 // NUNCA coloque aqui a chave "service_role": ela é secreta.
-export const SUPABASE = { url: 'https://fvonyxborzapzunupuxd.supabase.co', anonKey: 'sb_publishable_7GdjCbanLtwUb2_z-lLNuw_RcP3swnG' };
+export const SUPABASE = { url: 'https://fvonyxborzapzunupuxd.supabase.co', anonKey: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZ2b255eGJvcnphcHp1bnVwdXhkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTczNzU5NjIsImV4cCI6MjExMjk1MTk2Mn0.3FqVNAA1tHl2TF7wVrjSi73z2zlKjyKjEBAjdfOEw_o' };
 
 // Os dois aparelhos precisam usar a mesma sessão.
 export const SESSION_ID = 'teste-01';
